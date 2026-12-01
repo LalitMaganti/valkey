@@ -16,7 +16,7 @@
 #   tests/tls/server.{crt,key}                   A certificate restricted for SSL server usage.
 #   tests/tls/server-{expired,notyet}.crt        Invalid certificates restricted for SSL server usage.
 #   tests/tls/client-nul-cn.{crt,key}            Client certificate whose CN contains an embedded NUL.
-#   tests/tls/valkey.dh                          DH Params file.
+#   tests/tls/valkey.dh                          DH Params file (RFC 7919 ffdhe2048).
 
 generate_cert() {
     local name=$1
@@ -144,7 +144,19 @@ if [ "$ca_hash_old" != "$ca_hash" ]; then
     ln -sf ca.crt "$ca_dir/${ca_hash_old}.0"
 fi
 
-[ -f tests/tls/valkey.dh ] || openssl dhparam -out tests/tls/valkey.dh 2048
+# The ffdhe2048 group from RFC 7919. Generating fresh DH parameters with
+# "openssl dhparam" searches for a random safe prime, which takes anywhere
+# from one second to over a minute.
+[ -f tests/tls/valkey.dh ] || cat > tests/tls/valkey.dh <<'_END_'
+-----BEGIN DH PARAMETERS-----
+MIIBCAKCAQEA//////////+t+FRYortKmq/cViAnPTzx2LnFg84tNpWp4TZBFGQz
++8yTnc4kmz75fS/jY2MMddj2gbICrsRhetPfHtXV/WVhJDP1H18GbtCFY2VVPe0a
+87VXE15/V8k1mE8McODmi3fipona8+/och3xWKE2rec1MKzKT0g6eXq8CrGCsyT7
+YdEIqUuyyOP7uWrat2DX9GgdT0Kj3jlN9K5W7edjcrsZCwenyO4KbXCeAvzhzffi
+7MA0BM0oNC9hkXL+nOmFg/+OTxIy7vKBg8P+OxtMb61zO7X8vC7CIAXFjvGDfRaD
+ssbzSibBsu/6iGtCOGEoXJf//////////wIBAg==
+-----END DH PARAMETERS-----
+_END_
 
 echo "Generating invalid TLS test certificates for fail-fast testing..."
 
